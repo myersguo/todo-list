@@ -11,6 +11,7 @@ A simple and elegant todo list Chrome extension built with TypeScript, React, an
 - 🎨 **Priority Levels**: Low, Medium, and High priorities with color-coded badges
 - 💾 **Persistent Storage**: Data saved to Chrome Storage API
 - 🔒 **Privacy-focused**: All data stored locally on your device
+- 📥 **Export**: Export all todos to Markdown file
 
 ## Installation
 
@@ -18,7 +19,7 @@ A simple and elegant todo list Chrome extension built with TypeScript, React, an
 
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/myersguo/todo-list.git
 cd todo-list
 
 # Install dependencies
@@ -61,6 +62,16 @@ npm run build
 - **View Description**: Click the todo title to expand/collapse
 - **Delete**: Click the "Delete" button
 - **Filter/Sort**: Use the controls above the todo list
+- **Export**: Click the "Export" button to download all todos as Markdown file
+
+### Exported Markdown Format
+
+The exported file includes:
+- Separate sections for Tasks and Completed todos
+- Priority indicators with emojis (🔴 High, 🟡 Medium, 🟢 Low)
+- Task titles and descriptions (if provided)
+- Creation dates
+- Hidden metadata (todo IDs)
 
 ## Development
 
