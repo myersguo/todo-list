@@ -41,6 +41,7 @@ chrome.commands.onCommand.addListener(async (_command, tab) => {
 // Handle extension install/update
 chrome.runtime.onInstalled.addListener((_details) => {
   // Extension installed/updated
+  updateBadge();
 });
 
 // Keep service worker alive for message passing
@@ -49,6 +50,38 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     sendResponse({ status: 'alive' });
   }
   return true;
+});
+
+// Update badge with count of incomplete todos
+function updateBadge() {
+  // Get todos from storage
+  chrome.storage.sync.get('todo-storage', (result) => {
+    const data = result['todo-storage'];
+    if (data && data.state && data.state.todos) {
+      const todos = data.state.todos;
+      const incompleteCount = todos.filter((todo: any) => !todo.isCompleted).length;
+
+      if (incompleteCount > 0) {
+        // Set badge text
+        chrome.action.setBadgeText({ text: incompleteCount.toString() });
+        // Set badge color (low saturation blue-gray)
+        chrome.action.setBadgeBackgroundColor({ color: '#6B7280' });
+      } else {
+        // Clear badge when no incomplete todos
+        chrome.action.setBadgeText({ text: '' });
+      }
+    } else {
+      // No todos found, clear badge
+      chrome.action.setBadgeText({ text: '' });
+    }
+  });
+}
+
+// Listen for storage changes to update badge
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === 'sync' && changes['todo-storage']) {
+    updateBadge();
+  }
 });
 
 
