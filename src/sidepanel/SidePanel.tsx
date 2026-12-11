@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTodoStore } from '../services/storage';
 import { QuickAdd } from '../components/QuickAdd';
 import { FilterBar } from '../components/FilterBar';
@@ -7,6 +7,18 @@ import { exportToMarkdown } from '../utils/exportUtils';
 
 export const SidePanel: React.FC = () => {
   const { todos } = useTodoStore();
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatTime = (date: Date) => {
+    return date.toLocaleTimeString('zh-CN', { hour12: false });
+  };
 
   const handleExport = () => {
     const markdown = exportToMarkdown(todos);
@@ -16,7 +28,10 @@ export const SidePanel: React.FC = () => {
   return (
     <div className="app">
       <header className="header">
-        <h1>Todo List</h1>
+        <div className="header-title">
+          <h1>Todo List</h1>
+          <span className="current-time">{formatTime(currentTime)}</span>
+        </div>
         <button onClick={handleExport} className="btn btn-secondary btn-sm" title="Export as Markdown">
           Export
         </button>

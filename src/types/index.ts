@@ -8,6 +8,12 @@ export interface Todo {
   priority: Priority;
 }
 
+export interface TodoUpdates {
+  title?: string;
+  description?: string;
+  priority?: Priority;
+}
+
 export enum Priority {
   LOW = 'low',
   MEDIUM = 'medium',

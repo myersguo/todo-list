@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, PersistStorage, StorageValue } from 'zustand/middleware';
-import { Todo, TodoFilter, Priority, OLDER_THRESHOLD_MS } from '../types';
+import { Todo, TodoFilter, TodoUpdates, Priority, OLDER_THRESHOLD_MS } from '../types';
 
 interface TodoState {
   todos: Todo[];
@@ -8,6 +8,7 @@ interface TodoState {
 
   // Actions
   addTodo: (title: string, description?: string, priority?: Priority) => void;
+  updateTodo: (id: string, updates: TodoUpdates) => void;
   completeTodo: (id: string) => void;
   uncompleteTodo: (id: string) => void;
   deleteTodo: (id: string) => void;
@@ -49,8 +50,8 @@ const chromeStorage: PersistStorage<TodoState> = {
   },
 };
 
-const MAX_TITLE_LENGTH = 200;
-const MAX_DESCRIPTION_LENGTH = 1000;
+export const MAX_TITLE_LENGTH = 200;
+export const MAX_DESCRIPTION_LENGTH = 1000;
 
 export const useTodoStore = create<TodoState>()(
   persist(
@@ -78,6 +79,51 @@ export const useTodoStore = create<TodoState>()(
           priority,
         };
         set((state) => ({ todos: [todo, ...state.todos] }));
+      },
+
+      updateTodo: (id, updates) => {
+        if (updates.title !== undefined && !updates.title.trim()) {
+          console.warn('Cannot update todo with empty title');
+          return;
+        }
+
+        set((state) => {
+          let hasChanged = false;
+          const nextTodos = state.todos.map((todo) => {
+            if (todo.id !== id) return todo;
+
+            const nextTitle =
+              updates.title !== undefined
+                ? updates.title.trim().slice(0, MAX_TITLE_LENGTH)
+                : todo.title;
+
+            const nextDescription =
+              updates.description !== undefined
+                ? updates.description.trim().slice(0, MAX_DESCRIPTION_LENGTH) || undefined
+                : todo.description;
+
+            const nextPriority =
+              updates.priority !== undefined ? updates.priority : todo.priority;
+
+            if (
+              nextTitle === todo.title &&
+              nextDescription === todo.description &&
+              nextPriority === todo.priority
+            ) {
+              return todo;
+            }
+
+            hasChanged = true;
+            return {
+              ...todo,
+              title: nextTitle,
+              description: nextDescription,
+              priority: nextPriority,
+            };
+          });
+
+          return hasChanged ? { todos: nextTodos } : state;
+        });
       },
 
       completeTodo: (id) => {
@@ -147,11 +193,23 @@ let localChangeTimeout: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * Efficiently check if two todo arrays are different by comparing
- * length and IDs rather than full JSON serialization
+ * length and todo fields rather than full JSON serialization
  */
 function hasDifferentTodos(current: Todo[], incoming: Todo[]): boolean {
   if (current.length !== incoming.length) return true;
-  return current.some((todo, index) => todo.id !== incoming[index]?.id);
+  return current.some((todo, index) => {
+    const other = incoming[index];
+    if (!other) return true;
+    return (
+      todo.id !== other.id ||
+      todo.title !== other.title ||
+      todo.description !== other.description ||
+      todo.priority !== other.priority ||
+      todo.isCompleted !== other.isCompleted ||
+      todo.completedAt !== other.completedAt ||
+      todo.createdAt !== other.createdAt
+    );
+  });
 }
 
 /**
@@ -170,15 +228,20 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     const newValue = changes[STORAGE_NAME].newValue;
     if (newValue && newValue.state) {
       const currentState = useTodoStore.getState();
+      const incomingTodos: Todo[] = newValue.state.todos || [];
+      const incomingFilter: TodoFilter = newValue.state.filter || {
+        showCompleted: true,
+        sortBy: 'createdAt',
+      };
 
       // Only update if the data is actually different
       if (
-        hasDifferentTodos(currentState.todos, newValue.state.todos) ||
-        hasDifferentFilter(currentState.filter, newValue.state.filter)
+        hasDifferentTodos(currentState.todos, incomingTodos) ||
+        hasDifferentFilter(currentState.filter, incomingFilter)
       ) {
         useTodoStore.setState({
-          todos: newValue.state.todos || [],
-          filter: newValue.state.filter || { showCompleted: true, sortBy: 'createdAt' },
+          todos: incomingTodos,
+          filter: incomingFilter,
         });
       }
     }

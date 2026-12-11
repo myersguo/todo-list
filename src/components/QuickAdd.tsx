@@ -1,5 +1,9 @@
 import React, { useState, KeyboardEvent } from 'react';
-import { useTodoStore } from '../services/storage';
+import {
+  useTodoStore,
+  MAX_TITLE_LENGTH,
+  MAX_DESCRIPTION_LENGTH,
+} from '../services/storage';
 import { Priority } from '../types';
 
 export const QuickAdd: React.FC = () => {
@@ -26,6 +30,7 @@ export const QuickAdd: React.FC = () => {
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSubmit();
@@ -43,6 +48,7 @@ export const QuickAdd: React.FC = () => {
         onChange={(e) => setTitle(e.target.value)}
         onFocus={() => setIsExpanded(true)}
         onKeyDown={handleKeyDown}
+        maxLength={MAX_TITLE_LENGTH}
         placeholder="Add a new todo..."
         className="quick-add__input"
       />
@@ -53,6 +59,7 @@ export const QuickAdd: React.FC = () => {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             onKeyDown={handleKeyDown}
+            maxLength={MAX_DESCRIPTION_LENGTH}
             placeholder="Description (optional)"
             rows={2}
             className="quick-add__description"
